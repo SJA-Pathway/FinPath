@@ -1,0 +1,19 @@
+{
+  "name": "finpath",
+  "version": "0.1.0",
+  "description": "Open-source SaaS finance tooling: revenue dashboards, unit economics, projections and commission calculation.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./metrics": "./lib/metrics.js",
+    "./projection": "./lib/projection.js",
+    "./commission": "./lib/commission.js",
+    "./mrr": "./lib/mrr.js"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "sample": "node scripts/generate-sample.mjs",
+    "verify": "node --test \"test/*.test.js\" && node scripts/check-tasks.mjs && cd site && npm run build"
+  },
+  "engines": { "node": ">=20" }
+}
