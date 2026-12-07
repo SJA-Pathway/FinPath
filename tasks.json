@@ -1,0 +1,942 @@
+{
+  "_comment": "Source of truth for the task board on finpath.sjapathway.com. track is ai, web, content or design; level is good-first-issue, intermediate or advanced. To claim a task, open an issue titled with its id. Set status to done in the same PR that ships the work.",
+  "features": [
+    {
+      "id": "dash",
+      "track": "web",
+      "name": "Revenue dashboard",
+      "module": "lib/mrr.js",
+      "summary": "MRR movements (new, expansion, contraction, churn), net and gross revenue retention, and revenue cohorts from monthly account data."
+    },
+    {
+      "id": "metrics",
+      "track": "web",
+      "name": "SaaS metrics calculator",
+      "module": "lib/metrics.js",
+      "summary": "ARR, ARPA, LTV, LTV : CAC, CAC payback and burn multiple, each with its formula and a benchmark verdict."
+    },
+    {
+      "id": "proj",
+      "track": "web",
+      "name": "Financial projection",
+      "module": "lib/projection.js",
+      "summary": "Month-by-month MRR projection with documented bear, base and bull assumptions and CSV export."
+    },
+    {
+      "id": "comm",
+      "track": "web",
+      "name": "Commission calculator",
+      "module": "lib/commission.js",
+      "summary": "Recurring sales commission with quota, an accelerator above quota, renewal rates and a payout threshold."
+    },
+    {
+      "id": "platform",
+      "track": "web",
+      "name": "Site, docs & tooling",
+      "module": "site/",
+      "summary": "The live site, docs, design system, local verification and the AI guardrails shared by every tool."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "FIN-001",
+      "title": "Add a table view to the MRR movements chart",
+      "body": "The movements chart is only readable visually today. Add a 'Show as table' toggle under the chart that renders the same monthly numbers as an accessible table, so screen-reader users and anyone who wants exact figures can read them.\n\n**Acceptance criteria**\n- Toggle button with `aria-pressed` switches between chart and table\n- Table has one row per month and columns for every movement type plus ending MRR\n- Numbers use the same currency formatting as the KPI tiles\n- Works in light and dark mode at 390px without horizontal page scroll",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-002",
+      "title": "Write a glossary of MRR movement types",
+      "body": "Contributors and users keep asking what counts as expansion versus reactivation. Write `docs/glossary.md` defining new, expansion, reactivation, contraction and churned MRR, with a tiny worked example for each that matches how `lib/mrr.js` classifies them.\n\n**Acceptance criteria**\n- One section per movement type with a one-line definition and an example\n- Examples are checked against `movements()` output in a short test or code block\n- Linked from the README and from the dashboard panel",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-003",
+      "title": "Show month-over-month growth on the MRR tile",
+      "body": "The MRR tile shows growth since January but not the latest month. Add a small month-over-month change line (for example '+2.0% vs Nov') computed from the movements data.\n\n**Acceptance criteria**\n- Change is computed from the last two months of `movements()` output\n- Negative growth shows a minus sign and is never colour-only\n- Unit test covers a flat month and a falling month",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-004",
+      "title": "Design an empty state for plans with no customers",
+      "body": "When a plan filter matches no accounts the dashboard shows a single line of text. Design and add a small, self-made SVG illustration with a helpful line telling people to pick another plan or upload their own data.\n\n**Acceptance criteria**\n- Inline SVG drawn for this project, using the site's CSS variables so it re-colours in dark mode\n- Copy explains what to do next in plain language\n- Illustration has a short accessible description or is marked decorative",
+      "level": "good-first-issue",
+      "track": "design",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-005",
+      "title": "Upload your own subscription CSV",
+      "body": "Let people drop in a CSV with `account,month,mrr` rows and see the dashboard rebuilt from it, entirely in the browser. This turns the demo into a tool people can actually use on their own numbers.\n\n**Acceptance criteria**\n- File input and drag-and-drop zone with a styled hover state\n- Parser groups rows into accounts and fills missing months with 0\n- Bad rows are listed with their line number and a plain-language reason\n- Nothing is uploaded anywhere; a note on the panel says so\n- Tests cover parsing, gaps and malformed rows",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-006",
+      "title": "Logo churn next to revenue churn",
+      "body": "Revenue churn can hide a lot of small customers leaving. Add `logoChurn()` to `lib/mrr.js` that returns the share of customers lost each month, and show it next to revenue churn on the dashboard.\n\n**Acceptance criteria**\n- `logoChurn(accounts)` returns one value per month with the definition documented in JSDoc\n- Dashboard shows both rates for the latest month and the trailing 12-month average\n- Tests cover reactivated customers not counting as churned twice",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-007",
+      "title": "Trailing-window selector for retention",
+      "body": "NRR and GRR are calculated January to December only. Add a 3, 6 or 12 month trailing-window control so people can see how retention changes over shorter periods.\n\n**Acceptance criteria**\n- Segmented control above the KPI tiles with the current window pressed\n- `retention()` is called with matching start and end indices\n- Window choice is kept when switching plan filters\n- Tests cover each window on the sample data",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-008",
+      "title": "Add the SaaS quick ratio",
+      "body": "The quick ratio, (new + expansion + reactivation) ÷ (contraction + churn), is a fast read on growth efficiency. Add it to `lib/mrr.js` with tests and show it as a KPI tile with a short explanation.\n\n**Acceptance criteria**\n- `quickRatio(movement)` handles a month with zero losses without dividing by zero\n- Tile shows the latest month and a 12-month average\n- Formula appears under the tile like the other KPIs",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-009",
+      "title": "Drill down from a month to the accounts behind it",
+      "body": "Clicking a bar in the movements chart should list the accounts that caused that month's new, expansion, contraction and churn, so a finance lead can sanity-check the numbers.\n\n**Acceptance criteria**\n- Click or Enter on a month opens a panel listing accounts grouped by movement type\n- Each row shows account name, plan, previous and current MRR\n- Panel is keyboard accessible and closes with Escape\n- Totals in the panel match the chart for that month",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-010",
+      "title": "Redesign the cohort heatmap legend and contrast",
+      "body": "The cohort table uses a single-hue scale but has no legend and some cells are hard to read in dark mode. Add a sequential legend and make sure every cell's text meets WCAG AA contrast against its background.\n\n**Acceptance criteria**\n- Legend shows the 0% to 150% scale with labelled stops\n- Text colour switches automatically for dark cells\n- Contrast is checked in both themes and noted in the PR\n- Cells above 100% are visually distinct without relying on colour alone",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-011",
+      "title": "Spreadsheet export of movements and cohorts",
+      "body": "Finance teams live in spreadsheets. Add an 'Export' button that downloads the movements table and the cohort table as a two-sheet XLSX file, generated in the browser.\n\n**Acceptance criteria**\n- One sheet per table with headers and numeric (not text) cells\n- Library choice is justified in the PR and loaded only when the button is clicked\n- File name includes the plan filter, for example `finpath-dashboard-team.xlsx`",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-012",
+      "title": "Plan mix over time",
+      "body": "Show how much of MRR each plan contributes month by month, so people can see whether growth is coming from bigger customers.\n\n**Acceptance criteria**\n- New `planMix(accounts, labels)` function with tests\n- Chart uses the validated series colours in a fixed order with a legend\n- Hover tooltip shows each plan's MRR and share for the month",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-013",
+      "title": "Normalise raw subscription events into monthly MRR",
+      "body": "Real billing systems export events (created, upgraded, downgraded, cancelled) rather than monthly snapshots. Build `lib/events.js` that turns an event log into the monthly MRR arrays the dashboard uses, handling mid-month changes and proration rules.\n\n**Acceptance criteria**\n- Documented rule for which MRR a month gets when a change happens mid-month\n- Handles upgrades, downgrades, pauses, cancellations and reactivations\n- Fixture-based tests with at least 10 tricky sequences\n- A fictional sample event log in `data/` and a short doc explaining the format",
+      "level": "advanced",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-014",
+      "title": "Annual and multi-currency contracts",
+      "body": "Annual plans and non-USD customers break the simple MRR model. Add normalisation so an annual contract counts as one-twelfth per month and amounts in other currencies convert using a dated FX table.\n\n**Acceptance criteria**\n- Contract term and currency fields supported in the account format\n- FX table lives in `data/fx.json` with fictional but plausible rates and a source note\n- Dashboard shows the reporting currency and the conversion date\n- Tests cover term changes and FX on reactivated accounts",
+      "level": "advanced",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-015",
+      "title": "'Explain this month' narrative grounded in the numbers",
+      "body": "Add a button that writes a short plain-language summary of the latest month ('MRR grew 2% to $93.7k, mostly from expansion in Scale accounts...'). The model may only phrase facts that the code has already computed, never invent figures.\n\n**Acceptance criteria**\n- Numbers are computed in code and passed as structured input; the prompt forbids new figures\n- Every number in the output is checked against the input and the summary is rejected if one doesn't match\n- Runs through a Cloudflare Worker route with the key stored as a secret, never in the repo\n- A deterministic template fallback is shown when the AI route is unavailable",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-016",
+      "title": "Churn risk score from usage signals",
+      "body": "Add fictional usage signals (seats used, logins, support tickets) to the sample data and train a small logistic regression in JavaScript that scores each account's churn risk next month.\n\n**Acceptance criteria**\n- Data generator adds the signals with documented, clearly fictional relationships\n- Model trains in the browser in under a second and reports AUC on a held-out split\n- Calibration chart compares predicted and actual churn by decile\n- README section explains the limits of a model trained on synthetic data",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-017",
+      "title": "Flag unusual months automatically",
+      "body": "Spot months where a movement type is far outside its normal range, using a robust method such as median absolute deviation, and explain the flag in one sentence.\n\n**Acceptance criteria**\n- `anomalies(movements)` returns flagged month, movement type and score\n- Method and threshold are documented and unit tested\n- Flags appear as a marker on the chart with an accessible label",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-018",
+      "title": "Logo cohorts alongside revenue cohorts",
+      "body": "Revenue cohorts can look healthy while customers leave. Add a count-based cohort table and a toggle between revenue and logo views.\n\n**Acceptance criteria**\n- `cohorts()` gains a `mode: 'revenue' | 'logo'` option with tests\n- Toggle keeps the same layout and legend\n- Doc explains when each view is the right one to use",
+      "level": "advanced",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-019",
+      "title": "Ask the dashboard a question",
+      "body": "Add a text box where people can type questions like 'NRR for Team plan over the last 6 months' and the dashboard applies the matching filters. Start with a deterministic parser and add an optional AI fallback for phrasing it doesn't understand.\n\n**Acceptance criteria**\n- Rule-based parser handles plan, metric and window keywords with tests\n- AI fallback returns a JSON filter object validated against a schema before use\n- Unrecognised questions get a helpful plain-language reply, not an error",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-020",
+      "title": "Short-term MRR forecast with intervals",
+      "body": "Fit a Holt linear trend model to the monthly MRR series and forecast the next three months with prediction intervals, then compare it with the Projection tool's base case.\n\n**Acceptance criteria**\n- Forecast function with documented smoothing parameters chosen by minimising one-step error\n- Fan or band chart showing the interval, with a table view\n- Backtest on the sample data reports mean absolute percentage error",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-021",
+      "title": "Unit tests for movement edge cases",
+      "body": "`movements()` has a few untested paths. Add tests for an account that only pays in the first month, an account that never pays, and an account that churns and returns twice.\n\n**Acceptance criteria**\n- At least three new test cases in `test/mrr.test.js`\n- Each test has a one-line comment explaining the scenario\n- `npm test` passes",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-022",
+      "title": "Write a 'Reading the revenue dashboard' walkthrough",
+      "body": "Write a short guide in `docs/dashboard.md` that walks through the dashboard on the sample company: what each tile means, how to read the movements chart and how to spot a weak cohort.\n\n**Acceptance criteria**\n- Uses screenshots taken from the live site in both light and dark mode\n- Every term links to the glossary\n- Under 900 words and reviewed for plain language",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-023",
+      "title": "Group fictional cancellation reasons into themes",
+      "body": "Add fictional free-text cancellation notes to churned accounts in the sample data and cluster them into themes (price, missing feature, switched tool) so the dashboard can show why revenue churned.\n\n**Acceptance criteria**\n- Generator adds clearly fictional notes to churned accounts\n- Clustering uses embeddings or TF-IDF with the method documented\n- Themes show churned MRR per theme with example notes\n- Evaluation compares clusters with a small hand-labelled set",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "dash",
+      "status": "open"
+    },
+    {
+      "id": "FIN-024",
+      "title": "Info buttons that define each metric",
+      "body": "Each KPI tile shows a formula but no definition. Add a small info button on every tile that opens a short definition and why the metric matters.\n\n**Acceptance criteria**\n- Button has an accessible name like 'What is CAC payback?' and a 44px tap target\n- Popover is keyboard accessible and closes with Escape\n- Definitions live in one data object so they're easy to edit",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-025",
+      "title": "Add the Rule of 40",
+      "body": "The Rule of 40 adds revenue growth rate and profit margin. Add both inputs, compute the score in `lib/metrics.js` and show it as a tile with a verdict.\n\n**Acceptance criteria**\n- `ruleOf40()` documented and unit tested\n- Inputs have sensible defaults for the sample company\n- Tile shows the score, verdict and formula",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-026",
+      "title": "Add the SaaS magic number",
+      "body": "The magic number measures sales efficiency: net new ARR in a quarter divided by the previous quarter's sales and marketing spend. Add it to `lib/metrics.js` with tests.\n\n**Acceptance criteria**\n- Function signature and formula documented in JSDoc\n- Tests cover zero spend and negative net new ARR\n- Shown as a tile with the formula under it",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-027",
+      "title": "Plain-language errors for impossible inputs",
+      "body": "Negative customers or a churn rate over 100% currently produce strange numbers. Validate each field and show a short, friendly message beside it instead.\n\n**Acceptance criteria**\n- Invalid fields get `aria-invalid` and a visible message linked with `aria-describedby`\n- Results panel explains which input to fix rather than showing NaN or Infinity\n- Validation rules are unit tested separately from the UI",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-028",
+      "title": "Explain where the benchmark thresholds come from",
+      "body": "The healthy, watch and needs-work verdicts use rules of thumb. Write `docs/benchmarks.md` explaining each threshold, the stage of company it applies to and why it is only a guide.\n\n**Acceptance criteria**\n- One section per verdict threshold, matching the values in `verdicts()`\n- Clear caveats on company stage, segment and market\n- Linked from the help text on the Unit economics panel",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-029",
+      "title": "Shareable links that keep the inputs",
+      "body": "Encode the calculator inputs in the URL so people can share a scenario with a colleague and land on exactly the same numbers.\n\n**Acceptance criteria**\n- Inputs read from and written to the query string without reloading\n- Invalid or missing values fall back to defaults\n- A 'Copy link' button confirms when the link is copied",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-030",
+      "title": "Sensitivity grid for LTV : CAC",
+      "body": "Show how LTV : CAC changes across a grid of churn rates and ARPA values, so people can see which lever matters most for their business.\n\n**Acceptance criteria**\n- Grid of at least 5 × 5 cells centred on the current inputs\n- Cells use the sequential accent scale with a legend and readable text\n- Current scenario cell is outlined and announced to screen readers",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-031",
+      "title": "Unit economics per plan from the dashboard data",
+      "body": "Compute ARPA, churn and LTV for each plan using the sample accounts, so the calculator can be pre-filled from real-looking data instead of typed values.\n\n**Acceptance criteria**\n- New helper derives per-plan inputs from `accounts.json` with tests\n- A 'Fill from Ledgerline sample' control picks a plan and fills the form\n- Assumptions such as CAC per plan are shown and editable",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-032",
+      "title": "Gross margin builder",
+      "body": "Gross margin is a single number today. Add an optional breakdown (hosting, support, payment fees, third-party tools) that calculates margin from revenue and cost of goods sold.\n\n**Acceptance criteria**\n- Expandable section with line items that sum into COGS\n- Calculated margin replaces the manual field when the builder is used\n- Doc note explains which costs belong in COGS and which don't",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-033",
+      "title": "CAC builder: blended and paid",
+      "body": "Let people enter sales and marketing spend and new customers by channel, then compute blended and paid CAC instead of typing one number.\n\n**Acceptance criteria**\n- Channel rows with spend and new customers, add and remove buttons\n- Shows blended CAC and paid-only CAC with formulas\n- Tests cover a channel with zero customers",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-034",
+      "title": "Discounted LTV option",
+      "body": "Simple LTV ignores the time value of money. Add an optional annual discount rate and compute a discounted LTV alongside the simple one.\n\n**Acceptance criteria**\n- `discountedLtv()` uses a documented monthly discounting formula\n- Unit tests check the result against a hand-worked spreadsheet example\n- UI shows both values with a one-line explanation of the difference",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-035",
+      "title": "Expansion-aware LTV",
+      "body": "With net revenue retention above 100%, churn-only LTV understates customer value. Implement an LTV variant that models revenue churn and expansion over a capped horizon and explain when to use it.\n\n**Acceptance criteria**\n- Function takes ARPA, margin, gross churn, expansion and a horizon cap\n- Results match a reference spreadsheet in tests to the cent\n- Docs explain why an uncapped model can produce infinite LTV",
+      "level": "advanced",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-036",
+      "title": "Stage-based benchmark comparison",
+      "body": "Build a small, clearly sourced benchmark table (seed, Series A, growth) for the core metrics and show where the current inputs sit against each stage.\n\n**Acceptance criteria**\n- Benchmark data in `data/benchmarks.json` with a source and date for every row\n- Comparison chart shows the user's value against the stage range\n- Docs explain how to update the data and its limits",
+      "level": "advanced",
+      "track": "content",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-037",
+      "title": "Metric coach: which lever moves the needle",
+      "body": "Run a local sensitivity analysis that finds which single input change most improves the weakest metric, then use a model only to phrase the advice in plain language.\n\n**Acceptance criteria**\n- Sensitivity runs in code and ranks levers by impact for a 10% improvement\n- AI receives only the computed ranking and must not add numbers\n- Number-grounding check rejects any output with figures not in the input\n- Template fallback when the AI route is down",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-038",
+      "title": "Draft a monthly investor update",
+      "body": "Generate a short investor update paragraph from the current metrics: what improved, what got worse and one focus for next month, with the user able to edit it before copying.\n\n**Acceptance criteria**\n- Structured metrics are passed in; prompt forbids invented figures\n- Output is editable in a textarea with a copy button\n- Grounding check highlights any number that isn't in the input",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-039",
+      "title": "Outline a board slide from the metrics",
+      "body": "Produce a three-bullet board slide outline (headline, evidence, ask) from the unit economics, with a deterministic template version that works without AI.\n\n**Acceptance criteria**\n- Template version implemented first with tests\n- AI version returns JSON matching a schema and is validated before display\n- Copy as Markdown button",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-040",
+      "title": "TypeScript types for the library",
+      "body": "The library is JavaScript with JSDoc. Add `.d.ts` files (or a `tsc --checkJs` setup) so TypeScript users get types, and run the type check in the local verify script.\n\n**Acceptance criteria**\n- Types for every exported function and option object\n- `npm run verify` runs the type check locally\n- No runtime behaviour changes",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-041",
+      "title": "Print-ready metrics one-pager",
+      "body": "Add a print stylesheet so the Unit economics panel prints as a clean one-page summary with the KPI tiles, verdicts and formulas.\n\n**Acceptance criteria**\n- Print styles hide navigation, tabs and decorative elements\n- Tiles lay out in a grid that fits A4 and US Letter\n- Verdicts stay readable in black and white",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-042",
+      "title": "Audit verdict colours in dark mode",
+      "body": "Check the healthy, watch and needs-work verdict colours against the dark card background and adjust any that miss WCAG AA, keeping icons so meaning never depends on colour.\n\n**Acceptance criteria**\n- Contrast ratios for all three verdicts in both themes recorded in the PR\n- Any change is made through CSS variables only\n- Screenshots in both themes attached",
+      "level": "good-first-issue",
+      "track": "design",
+      "feature": "metrics",
+      "status": "open"
+    },
+    {
+      "id": "FIN-043",
+      "title": "Months to $1M ARR readout",
+      "body": "Add a line under the projection chart saying in which month each scenario crosses $1M ARR, or that it doesn't within the horizon.\n\n**Acceptance criteria**\n- Helper `monthToReach(rows, targetMrr)` with tests\n- Readout updates as inputs change\n- Handles scenarios that start above the target",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-044",
+      "title": "Validate the projection inputs",
+      "body": "Show a friendly message when the horizon is outside 1 to 60 months or a rate is negative, instead of silently clamping.\n\n**Acceptance criteria**\n- Message appears next to the field and is announced to screen readers\n- Chart keeps showing the last valid result while an input is invalid\n- Tests for the validation helper",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-045",
+      "title": "Document the scenario assumptions",
+      "body": "Write `docs/projection.md` explaining the projection formula, each bear and bull multiplier and a worked example a reader can check with a calculator.\n\n**Acceptance criteria**\n- Worked example matches `project()` output for the same inputs\n- Explains why churn and expansion apply to the opening balance\n- Linked from the Projection panel help text",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-046",
+      "title": "Editable scenario multipliers",
+      "body": "Let people change the bear and bull multipliers in an 'Assumptions' drawer instead of only reading them in the code.\n\n**Acceptance criteria**\n- Drawer lists each multiplier with its current value\n- Changes update the chart immediately and can be reset\n- `scenarios()` accepts custom multipliers with tests",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-047",
+      "title": "Expenses and runway",
+      "body": "Add a simple expense layer (headcount, cost per head, other costs) so the projection can show monthly burn and runway alongside MRR.\n\n**Acceptance criteria**\n- New `runway()` function with tests for a cash-positive case\n- Starting cash input and a runway readout in months\n- Chart for cash balance kept separate from MRR (no dual axis)",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-048",
+      "title": "Cash balance chart with a zero-cash date",
+      "body": "Show cash over time with a clear marker where it would hit zero, so founders can see the date that matters most.\n\n**Acceptance criteria**\n- Line chart with direct label on the zero-cash month\n- Table view of the same data\n- Message when cash never runs out within the horizon",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-049",
+      "title": "Monthly seasonality",
+      "body": "Many SaaS businesses sell less in summer and more at quarter end. Add optional seasonality factors per calendar month that scale new MRR.\n\n**Acceptance criteria**\n- Twelve factors that default to 1.0 and are validated to stay positive\n- Presets for 'flat', 'quarter-end push' and 'summer dip'\n- Tests confirm factors only affect new MRR",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-050",
+      "title": "Model a price increase",
+      "body": "Add a price change event: from month N, existing MRR rises by X% and churn temporarily increases by Y points for a set number of months.\n\n**Acceptance criteria**\n- Event inputs grouped under 'Price change' with clear labels\n- Projection rows show the uplift and extra churn separately\n- Tests for an event in the first and last month",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-051",
+      "title": "Spreadsheet export with live formulas",
+      "body": "Spreadsheet users want to audit the model. Export an XLSX where each month's closing MRR is a formula referencing inputs, not a pasted value.\n\n**Acceptance criteria**\n- Inputs on their own sheet, monthly rows reference them by cell\n- Opening the file in a spreadsheet app recalculates to the same numbers as the site\n- Library loaded only on click",
+      "level": "advanced",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-052",
+      "title": "Accessible projection chart",
+      "body": "Make the projection chart usable without a mouse: arrow keys move between months and announce each scenario's value, and a table view is one click away.\n\n**Acceptance criteria**\n- Chart is focusable with a visible focus ring\n- Left and right arrows move the crosshair and update a live region\n- Table view toggle with `aria-pressed`",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-053",
+      "title": "Monte Carlo fan chart",
+      "body": "Replace single-number assumptions with ranges and run a few thousand simulations to show a p10 to p90 fan of outcomes.\n\n**Acceptance criteria**\n- Inputs accept a low, likely and high value\n- Simulation runs in a Web Worker so the page stays responsive\n- Fan chart with median line, band legend and table view\n- Seeded random generator so results are reproducible in tests",
+      "level": "advanced",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-054",
+      "title": "Cohort-based projection",
+      "body": "Flat churn treats every customer the same. Build a projection where each month's new cohort decays along a retention curve fitted from the sample cohorts.\n\n**Acceptance criteria**\n- Retention curve derived from `cohorts()` output and documented\n- Projection sums all active cohorts each month\n- Comparison view against the flat-churn model with an explanation of the differences",
+      "level": "advanced",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-055",
+      "title": "Mini three-statement model",
+      "body": "Extend the projection into a simple monthly P&L and cash flow (revenue, COGS, operating costs, net income, cash) so it reads like a real finance model.\n\n**Acceptance criteria**\n- Each statement is a pure function with tests\n- Statements tie out: ending cash equals starting cash plus net cash flow every month\n- Exportable as CSV",
+      "level": "advanced",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-056",
+      "title": "AI assumption reviewer",
+      "body": "Compare the user's projection inputs with what the historical sample data suggests and flag assumptions that look unrealistic, with a one-sentence reason for each.\n\n**Acceptance criteria**\n- Historical rates computed in code from `accounts.json`\n- Flags are rule-based first; AI only rewrites the explanation\n- Grounding check on every figure in the AI text\n- Fallback to the rule-based wording when AI is unavailable",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-057",
+      "title": "Fit projection inputs from history",
+      "body": "Estimate starting MRR, new MRR growth, churn and expansion from the sample accounts using regression, and offer a 'Use fitted inputs' button.\n\n**Acceptance criteria**\n- Fitting method documented with its assumptions\n- Reports a goodness-of-fit measure for each estimate\n- Tests on a synthetic series with known parameters recover them within tolerance",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-058",
+      "title": "Plain-language scenario explainer",
+      "body": "Under the chart, explain in two sentences why bull and bear diverge, for example 'most of the gap comes from churn compounding'. Compute the drivers in code and let AI phrase them.\n\n**Acceptance criteria**\n- Driver decomposition (new, expansion, churn contribution) computed and tested\n- AI output limited to the provided drivers and numbers\n- Template fallback when AI is unavailable",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-059",
+      "title": "Build a scenario from a sentence",
+      "body": "Let people type 'we hire two sales reps in March and raise prices 10% in June' and turn it into structured projection events they can review before applying.\n\n**Acceptance criteria**\n- AI returns JSON events validated against a schema\n- Proposed changes are shown as a diff the user confirms\n- Unsupported requests get a clear explanation of what is possible",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-060",
+      "title": "Save and compare scenarios",
+      "body": "Let people save named scenarios in local storage and overlay two of them on the chart.\n\n**Acceptance criteria**\n- Save, rename and delete scenarios; storage failures are handled gracefully\n- Compare view uses two series colours with direct labels\n- Nothing leaves the browser",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-061",
+      "title": "Goal seek: what it takes to hit a target",
+      "body": "Solve for the new MRR per month needed to reach a target ARR by a chosen month, using bisection on the projection function.\n\n**Acceptance criteria**\n- `goalSeek()` converges within a tolerance and reports when the target is unreachable\n- UI shows the answer and applies it on request\n- Tests cover reachable, unreachable and already-reached targets",
+      "level": "advanced",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-062",
+      "title": "Tests for CSV export rounding",
+      "body": "Add tests that check `toCsv()` rounds to two decimals and that `project()` never returns a negative closing MRR.\n\n**Acceptance criteria**\n- Two or more new tests in `test/projection.test.js`\n- A case with churn above 100% proves the zero floor\n- `npm test` passes",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-063",
+      "title": "Tutorial: build a SaaS projection from scratch",
+      "body": "Write a step-by-step tutorial that builds the projection formula one line at a time, explaining each assumption, aimed at someone new to SaaS finance.\n\n**Acceptance criteria**\n- Code snippets run against the real `lib/projection.js`\n- Ends with exercises that point to open tasks on the board\n- Reviewed for plain language and under 1,500 words",
+      "level": "intermediate",
+      "track": "content",
+      "feature": "proj",
+      "status": "open"
+    },
+    {
+      "id": "FIN-064",
+      "title": "Sort the deals table",
+      "body": "Let people sort the commission table by customer, ACV or commission by clicking column headers.\n\n**Acceptance criteria**\n- Header buttons with `aria-sort` reflecting the current order\n- Sorting doesn't change totals\n- Works with keyboard only",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-065",
+      "title": "Commission plan terminology guide",
+      "body": "Write `docs/commission.md` explaining ACV, quota, attainment, accelerators, payout thresholds and renewals, using the sample deals as examples.\n\n**Acceptance criteria**\n- Each term has a definition and a sample-deal example\n- Explains exactly how the deal that crosses quota is split\n- Linked from the Commission panel",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-066",
+      "title": "Header detection and currency parsing tests",
+      "body": "`parseDeals()` should ignore headers in any case and accept values like `€12,000` or `12 000`. Add tests and fix anything they reveal.\n\n**Acceptance criteria**\n- Tests for upper-case headers, euro and pound symbols and spaces as thousand separators\n- Errors still name the line number\n- `npm test` passes",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-067",
+      "title": "Attainment progress visual",
+      "body": "Add a horizontal attainment bar with markers for the payout threshold and 100% of quota, so reps see at a glance how close they are.\n\n**Acceptance criteria**\n- Bar animates on change and respects reduced motion\n- Threshold and quota markers are labelled in text\n- Readable in both themes at 390px",
+      "level": "good-first-issue",
+      "track": "design",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-068",
+      "title": "Multiple accelerator tiers",
+      "body": "Real plans often have tiers, such as 1.5× from 100% to 125% of quota and 2× above. Extend `calcCommission()` to accept a list of tiers.\n\n**Acceptance criteria**\n- Tiers defined as an ordered array of `{ fromPct, ratePct }`\n- Deals spanning several tiers are split correctly with tests\n- UI lets people add and remove tiers",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-069",
+      "title": "Clawbacks for early churn",
+      "body": "If a customer churns within N months, the commission on that deal should be clawed back. Add a clawback window and a churned flag per deal.\n\n**Acceptance criteria**\n- Deal format accepts an optional churn month\n- Clawback appears as a negative line and reduces the payout\n- Tests for churn inside and outside the window",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-070",
+      "title": "Draws against commission",
+      "body": "Support recoverable and non-recoverable draws so new reps are guaranteed a minimum payout while they ramp.\n\n**Acceptance criteria**\n- Draw amount and type inputs with explanations\n- Recoverable draws carry a balance into the next period\n- Statement shows draw, earned commission and net payout",
+      "level": "advanced",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-071",
+      "title": "Team leaderboard from one CSV",
+      "body": "Accept an optional rep column and show a leaderboard of attainment and payout per rep.\n\n**Acceptance criteria**\n- Parser supports `rep, customer, type, value` while keeping the old format working\n- Leaderboard sorted by attainment with a per-rep drilldown\n- Tests for mixed formats and unknown reps",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-072",
+      "title": "Quota periods with carry-forward",
+      "body": "Support monthly, quarterly and annual quota periods, with an option to carry over-attainment into the next period.\n\n**Acceptance criteria**\n- Deals carry a close date and are grouped by period\n- Carry-forward rule documented and tested\n- Period selector in the UI",
+      "level": "advanced",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-073",
+      "title": "Multi-year deals: ACV or TCV",
+      "body": "Add a contract length field and a plan setting for paying commission on first-year ACV or total contract value.\n\n**Acceptance criteria**\n- Contract length defaults to 12 months when missing\n- Setting changes the base used for quota and commission\n- Tests for 12, 24 and 36 month deals",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-074",
+      "title": "Printable payout statement",
+      "body": "Design a clean payout statement view per rep that prints well: plan summary, deal lines, adjustments and the final payout.\n\n**Acceptance criteria**\n- Print stylesheet produces a one-page statement\n- Statement includes the plan parameters used\n- Fictional company name and rep only",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-075",
+      "title": "Declarative commission plans",
+      "body": "Describe a commission plan as JSON (tiers, thresholds, renewal rules, clawbacks) validated against a JSON Schema, and have one engine evaluate any plan.\n\n**Acceptance criteria**\n- Schema in `lib/plan.schema.json` with documented fields\n- Engine replaces hard-coded rules and passes all existing tests\n- Three example plans in `data/plans/` with their own tests",
+      "level": "advanced",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-076",
+      "title": "Split deals and SPIFFs",
+      "body": "Support deals shared between reps by percentage and one-off SPIFF bonuses (for example, $500 per new Scale customer).\n\n**Acceptance criteria**\n- Split percentages must add to 100% or the line errors clearly\n- SPIFF rules defined in the plan and listed separately on the statement\n- Tests for splits that cross one rep's quota but not the other's",
+      "level": "advanced",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-077",
+      "title": "Explain my paycheck",
+      "body": "Add a 'Why this payout?' button that explains, deal by deal, how the commission was calculated in plain language for the rep.\n\n**Acceptance criteria**\n- Calculation lines are passed as structured input; AI only phrases them\n- Every number in the explanation is verified against the calculation\n- Template explanation available without AI",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-078",
+      "title": "Plan design assistant",
+      "body": "Help a sales leader tune a plan: given a target cost of sales and historical deals, search plan parameters locally and use AI to summarise the trade-offs of the best three options.\n\n**Acceptance criteria**\n- Parameter search runs in code with a clear objective function\n- AI receives only the computed options\n- Results table lets the user apply an option to the calculator",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-079",
+      "title": "Parse deals from a messy CRM export",
+      "body": "People will paste deals from CRMs in odd formats. Add an extraction step that turns pasted text into the deals format, with a deterministic parser first and an AI fallback validated against a schema.\n\n**Acceptance criteria**\n- Deterministic parser handles tab-separated and semicolon formats with tests\n- AI fallback output is schema-validated and shown for review before use\n- Rows the extractor isn't sure about are highlighted",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-080",
+      "title": "Turn a plan document into rules",
+      "body": "Paste the text of a commission plan document and extract a draft JSON plan (tiers, threshold, renewal rate) for the user to confirm.\n\n**Acceptance criteria**\n- Output must validate against the plan schema\n- Each extracted field links to the sentence it came from\n- Low-confidence fields are flagged for manual review",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-081",
+      "title": "Decelerator below threshold",
+      "body": "Some plans pay a reduced rate below the threshold instead of holding commission. Add a configurable decelerator mode.\n\n**Acceptance criteria**\n- Plan setting chooses between 'hold' and 'decelerate'\n- Decelerated rate applies only below the threshold, with tests at the boundary\n- Callout explains which mode is active",
+      "level": "advanced",
+      "track": "web",
+      "feature": "comm",
+      "status": "open"
+    },
+    {
+      "id": "FIN-082",
+      "title": "Arrow-key navigation for tabs",
+      "body": "The demo and track tabs work with Tab and Enter but not arrow keys. Implement the ARIA tabs keyboard pattern: arrows move between tabs, Home and End jump to the ends.\n\n**Acceptance criteria**\n- Roving `tabindex` so only the selected tab is in the tab order\n- Works for both the demo tabs and the task board track tabs\n- Tested manually with a screen reader and noted in the PR",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-083",
+      "title": "Write CONTRIBUTING.md",
+      "body": "Add a contributing guide covering branch naming, how to claim a task, running tests and the local verify script, and how to mark a task done in `tasks.json`.\n\n**Acceptance criteria**\n- Covers setup from a clean clone in under 10 commands\n- Explains the task id convention and PR checklist\n- Linked from the README and the site footer",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-084",
+      "title": "Add a code of conduct",
+      "body": "Add a code of conduct that sets clear expectations for kind, respectful collaboration and explains how to report a problem by email.\n\n**Acceptance criteria**\n- `CODE_OF_CONDUCT.md` in the repo root\n- Reporting contact is info@sjapathway.com\n- Linked from CONTRIBUTING.md and the README",
+      "level": "good-first-issue",
+      "track": "content",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-085",
+      "title": "Design the GitHub social preview image",
+      "body": "Design a 1280 × 640 social preview for the repository that matches the site: paper background, gold accent, Fraunces headline and the revenue staircase motif.\n\n**Acceptance criteria**\n- Self-made artwork only, exported as an optimised PNG under 300 KB\n- Source file or SVG committed in `assets/`\n- Readable when shown small in link previews",
+      "level": "good-first-issue",
+      "track": "design",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-086",
+      "title": "Local verify script",
+      "body": "Add `scripts/verify-local.sh` that runs the tests, checks `tasks.json` and builds the site, failing loudly if any step fails. Verification stays local; no hosted CI.\n\n**Acceptance criteria**\n- Script exits non-zero on the first failure\n- Documented in CONTRIBUTING.md\n- Works on macOS and Linux with Node 20+",
+      "level": "good-first-issue",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-087",
+      "title": "Port the site to Next.js and TypeScript",
+      "body": "The repo's stated stack is Next.js and TypeScript. Port the static site to a Next.js app with static export, keeping every tool working and the same design.\n\n**Acceptance criteria**\n- Static export deploys with the same Cloudflare static assets setup\n- Library imported as typed modules, no logic duplicated\n- Lighthouse scores no worse than the current site\n- README run instructions updated",
+      "level": "advanced",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-088",
+      "title": "Local performance budget check",
+      "body": "Add a script that builds the site and fails if total JavaScript, CSS or image weight goes over a set budget.\n\n**Acceptance criteria**\n- Budgets defined in one config file\n- Report lists each asset and its size\n- Part of the local verify script",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-089",
+      "title": "Currency switcher",
+      "body": "Let people switch the display currency (USD, EUR, GBP, INR) with correct locale formatting. Values stay the same; only formatting changes.\n\n**Acceptance criteria**\n- Formatter helper used everywhere money is shown\n- Choice saved in local storage\n- Tests for each locale's formatting",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-090",
+      "title": "Playwright smoke tests run locally",
+      "body": "Add a small Playwright suite that loads the site, switches each demo tab, changes an input and checks the output updates, in light and dark mode.\n\n**Acceptance criteria**\n- Runs with one command against `wrangler dev`\n- Checks there is no horizontal scroll at 390px\n- Documented in CONTRIBUTING.md; not wired to any hosted CI",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-091",
+      "title": "Tables that stack on small phones",
+      "body": "The deal and scenario tables scroll sideways on small screens. Design a stacked card layout for screens under 480px that keeps every value readable.\n\n**Acceptance criteria**\n- Each row becomes a card with label and value pairs\n- No horizontal scroll at 360px\n- Screen readers still announce headers with values",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-092",
+      "title": "Offline support",
+      "body": "Add a small service worker so the demo works offline after the first visit, with a clear message when the task board can't refresh.\n\n**Acceptance criteria**\n- Caches static assets and sample data with a versioned cache name\n- Old caches are cleaned up on update\n- Offline message styled like the rest of the site",
+      "level": "intermediate",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-093",
+      "title": "Publish the library to npm",
+      "body": "Package `lib/` as an npm package with ESM exports, types, a changelog and a release checklist, so others can use the maths in their own apps.\n\n**Acceptance criteria**\n- `package.json` exports, files and types fields set correctly\n- Changelog follows Keep a Changelog\n- Release steps documented and run locally, not through hosted CI",
+      "level": "advanced",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-094",
+      "title": "Ask the FinPath docs",
+      "body": "Build a small question-answering feature over the `docs/` folder that answers SaaS finance questions with citations to the exact doc section.\n\n**Acceptance criteria**\n- Docs chunked and embedded at build time; retrieval runs in a Cloudflare Worker\n- Every answer cites at least one doc section and says so when it doesn't know\n- API keys stored as Worker secrets, never committed\n- Rate limited per visitor",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-095",
+      "title": "Evaluation set for the AI features",
+      "body": "Create 30 hand-checked question and answer pairs that test whether AI features invent numbers or misstate formulas, plus a script that scores a model against them.\n\n**Acceptance criteria**\n- Eval cases in `evals/finance.jsonl` with expected facts\n- Script reports pass rate and lists failures\n- Instructions for adding new cases",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-096",
+      "title": "Number-grounding guardrail",
+      "body": "Build a shared module that extracts every number from AI-generated text and checks it against the structured data the model was given, allowing for formatting differences like '$93.7k' versus 93652.\n\n**Acceptance criteria**\n- Handles currency, percentages, k and M suffixes and rounding tolerance\n- Returns which numbers failed and why\n- Used by every AI feature in the repo, with thorough unit tests",
+      "level": "advanced",
+      "track": "ai",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-097",
+      "title": "Versioned prompt library",
+      "body": "Keep every prompt used by AI features in `prompts/` as versioned files with tests that render them with sample inputs, so prompt changes are reviewed like code.\n\n**Acceptance criteria**\n- One file per prompt with a version and changelog note\n- Snapshot tests catch unintended prompt changes\n- Docs explain how to propose a prompt change",
+      "level": "intermediate",
+      "track": "ai",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-098",
+      "title": "Glossary page on the site",
+      "body": "Turn the glossary into a page on the live site with anchor links, so tooltips and docs can link to a single definition.\n\n**Acceptance criteria**\n- Page uses the site's design system and works in both themes\n- Every KPI tile links to its glossary entry\n- Has its own title and meta description",
+      "level": "intermediate",
+      "track": "content",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-099",
+      "title": "Document the FinPath design tokens",
+      "body": "Write `docs/design.md` listing colours, type scale, spacing, radius and the validated chart series colours for both themes, with contrast notes.\n\n**Acceptance criteria**\n- Every CSS variable in `styles.css` is listed with its purpose\n- Chart palette includes the validation results for light and dark\n- Screenshots of key components in both themes",
+      "level": "intermediate",
+      "track": "design",
+      "feature": "platform",
+      "status": "open"
+    },
+    {
+      "id": "FIN-100",
+      "title": "Column mapper for any CSV",
+      "body": "Build a generic import flow that lets people map columns from any CSV to the fields each tool needs, with a preview and validation before applying.\n\n**Acceptance criteria**\n- Mapping UI with auto-detected suggestions the user can change\n- Preview of the first rows after mapping with errors highlighted\n- Reused by the dashboard and commission tools",
+      "level": "advanced",
+      "track": "web",
+      "feature": "platform",
+      "status": "open"
+    }
+  ]
+}
