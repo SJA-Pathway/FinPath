@@ -1,6 +1,6 @@
 import { saasMetrics } from "./lib/metrics.js";
 import { scenarios, toCsv } from "./lib/projection.js";
-import { calcCommission, parseDeals } from "./lib/commission.js";
+import { calcCommission, parseDeals, sortCommissionLines } from "./lib/commission.js";
 import { cohorts, movements, retention } from "./lib/mrr.js";
 import { legend, lineChart, stackedBars } from "./charts.js";
 import { initBoard } from "./board.js";
@@ -134,7 +134,16 @@ Nimbus Media, expansion, 21600
 Orchard Clinic, renewal, 23880
 Tidal Logistics, new, 42000`;
 
-function renderCommission() {
+let commSort = { key: null, dir: "asc" };
+
+function sortHeader(key, label) {
+  const active = commSort.key === key;
+  const aria = active ? (commSort.dir === "asc" ? "ascending" : "descending") : "none";
+  const arrow = active ? (commSort.dir === "asc" ? " ↑" : " ↓") : "";
+  return `<th aria-sort="${aria}"><button type="button" class="sort-btn" data-sort="${key}">${label}${arrow}</button></th>`;
+}
+
+function renderCommission(focusSortKey = null) {
   const form = $("#f-commission");
   const { deals, errors } = parseDeals(form.deals.value);
   const out = $("#commission-out");
@@ -143,6 +152,7 @@ function renderCommission() {
     return;
   }
   const r = calcCommission(deals, num(form));
+  const lines = sortCommissionLines(r.lines, commSort.key, commSort.dir);
   out.innerHTML = `
     ${errors.length ? `<p class="callout bad">${ICON.bad}<span>${errors.map(esc).join("<br>")}. Those lines were skipped.</span></p>` : ""}
     ${r.unlocked
@@ -153,9 +163,19 @@ function renderCommission() {
       ${kpi("Payout", money(r.payout), null, r.unlocked ? "Paid this quarter" : "Held")}
       ${kpi("Effective rate", pct(r.effectiveRatePct), null, "Commission ÷ all ACV")}
     </dl>
-    <div class="table-wrap"><table class="data"><thead><tr><th>Customer</th><th>Type</th><th>ACV</th><th>At base</th><th>Accelerated</th><th>Commission</th></tr></thead>
-    <tbody>${r.lines.map((l) => `<tr><td>${esc(l.customer)}</td><td>${esc(l.type)}</td><td>${money(l.acv)}</td><td>${l.type === "renewal" ? "–" : money(l.atBase)}</td><td>${l.atAccel ? money(l.atAccel) : "–"}</td><td>${money(l.commission)}</td></tr>`).join("")}</tbody>
+    <div class="table-wrap"><table class="data"><thead><tr>${sortHeader("customer", "Customer")}<th>Type</th>${sortHeader("acv", "ACV")}<th>At base</th><th>Accelerated</th>${sortHeader("commission", "Commission")}</tr></thead>
+    <tbody>${lines.map((l) => `<tr><td>${esc(l.customer)}</td><td>${esc(l.type)}</td><td>${money(l.acv)}</td><td>${l.type === "renewal" ? "–" : money(l.atBase)}</td><td>${l.atAccel ? money(l.atAccel) : "–"}</td><td>${money(l.commission)}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td colspan="5">Earned</td><td>${money(r.earned)}</td></tr></tfoot></table></div>`;
+  out.querySelectorAll("button[data-sort]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.sort;
+      commSort = commSort.key === key
+        ? { key, dir: commSort.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: "asc" };
+      renderCommission(key);
+    }),
+  );
+  if (typeof focusSortKey === "string") out.querySelector(`button[data-sort="${focusSortKey}"]`)?.focus();
 }
 
 // ----------------------------------------------------------------- Tabs
