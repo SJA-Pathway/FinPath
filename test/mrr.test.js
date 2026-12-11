@@ -21,6 +21,31 @@ test("GRR never exceeds NRR and ignores expansion", () => {
   assert.equal(r.grrPct, 100);
 });
 
+test("an opening customer who leaves contributes churn exactly once", () => {
+  // The account is already paying at the start of the period and never returns.
+  const rows = movements([{ id: "1", mrr: [80, 0, 0] }], labels);
+  assert.deepEqual(rows.map((r) => r.churned), [0, 80, 0]);
+  assert.deepEqual(rows.map((r) => r.ending), [80, 0, 0]);
+  assert.deepEqual(rows.map((r) => r.customers), [1, 0, 0]);
+});
+
+test("an account that never pays produces no movements or customer counts", () => {
+  // A free account stays at zero throughout the reporting period.
+  const rows = movements([{ id: "1", mrr: [0, 0, 0] }], labels);
+  assert.deepEqual(rows, labels.map((label) => ({
+    label, newMrr: 0, expansion: 0, reactivation: 0, contraction: 0, churned: 0, ending: 0, customers: 0,
+  })));
+});
+
+test("both returns after churn count as reactivation", () => {
+  // A new subscriber cancels twice and returns at a different price each time.
+  const months = ["M1", "M2", "M3", "M4", "M5", "M6"];
+  const rows = movements([{ id: "1", mrr: [0, 90, 0, 70, 0, 110] }], months);
+  assert.deepEqual(rows.map((r) => r.newMrr), [0, 90, 0, 0, 0, 0]);
+  assert.deepEqual(rows.map((r) => r.churned), [0, 0, 90, 0, 70, 0]);
+  assert.deepEqual(rows.map((r) => r.reactivation), [0, 0, 0, 70, 0, 110]);
+});
+
 test("cohorts start at 100%", () => {
   const c = cohorts(accounts, labels);
   assert.equal(c[0].values[0], 100);
