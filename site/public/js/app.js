@@ -87,6 +87,7 @@ function renderMetrics() {
       ${kpi("Customer lifetime", m.lifetimeMonths == null ? "∞" : `${m.lifetimeMonths} mo`, null, "1 ÷ monthly churn")}
       ${kpi("Annual churn", pct(m.annualChurnPct), v.annualChurnPct, "1 − (1 − churn)¹²")}
       ${kpi("LTV", money(m.ltv), null, "ARPA × margin × lifetime")}
+      ${kpi("Discounted LTV", money(m.discountedLtv), null, "Future monthly gross profit expressed in today’s dollars")}
       ${kpi("LTV : CAC", m.ltvToCac == null ? "∞" : `${m.ltvToCac}×`, v.ltvToCac, "Aim for 3× or more")}
       ${kpi("CAC payback", m.paybackMonths == null ? "∞" : `${m.paybackMonths} mo`, v.paybackMonths, "CAC ÷ (ARPA × margin)")}
       ${kpi("Burn multiple", m.burnMultiple == null ? "∞" : `${m.burnMultiple}×`, v.burnMultiple, "Net burn ÷ net new ARR")}
